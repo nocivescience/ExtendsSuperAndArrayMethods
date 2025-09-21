@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8" />
+  <title>Ejemplo Extends + Super + Split/Splice/Slice</title>
+  <style>
+    body { font-family: system-ui, sans-serif; padding: 20px; background: #f0f4f9; }
+    h1 { font-size: 1.4rem; }
+    .panel { background: white; padding: 16px; border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+    input, button { margin: 4px 0; padding: 6px 8px; border-radius: 6px; border: 1px solid #ccc; }
+    button { cursor: pointer; background: #2563eb; color: white; border: none; }
+    button:hover { background: #1d4ed8; }
+    .output { margin-top: 12px; font-family: monospace; white-space: pre-wrap; background: #f8fafc; padding: 10px; border-radius: 6px; }
+  </style>
+</head>
+<body>
+  <h1>Ejemplo con clases, extends, super y métodos de arrays</h1>
+
+  <div class="panel">
+    <label>Texto inicial:</label>
+    <input id="textoInput" type="text" value="Hola mundo desde JavaScript" style="width:100%" />
+    <br />
+    <button id="crearBtn">Crear objeto</button>
+    <hr />
+
+    <label>Agregar palabra en índice:</label><br />
+    <input id="palabraNueva" type="text" placeholder="palabra" />
+    <input id="indiceAgregar" type="number" min="0" value="0" />
+    <button id="agregarBtn">Agregar</button>
+    <br />
+
+    <label>Eliminar palabra en índice:</label><br />
+    <input id="indiceEliminar" type="number" min="0" value="0" />
+    <button id="eliminarBtn">Eliminar</button>
+    <br />
+
+    <label>Sublista (inicio, fin):</label><br />
+    <input id="subInicio" type="number" min="0" value="0" />
+    <input id="subFin" type="number" min="0" value="2" />
+    <button id="subListaBtn">Mostrar sublista</button>
+    <br />
+
+    <label>Reemplazar letra (palabra idx, letra idx, nueva):</label><br />
+    <input id="idxPalabra" type="number" min="0" value="0" />
+    <input id="idxLetra" type="number" min="0" value="0" />
+    <input id="nuevaLetra" type="text" maxlength="1" value="e" />
+    <button id="reemplazarLetraBtn">Reemplazar</button>
+    <br />
+
+    <label>Subcadena de palabra (idx, inicio, fin):</label><br />
+    <input id="idxPalabraSub" type="number" min="0" value="0" />
+    <input id="subLInicio" type="number" min="0" value="0" />
+    <input id="subLFin" type="number" min="0" value="2" />
+    <button id="subCadenaBtn">Mostrar subcadena</button>
+
+    <div class="output" id="salida"></div>
+  </div>
+
+  <script>
+    class Texto {
+      constructor(cadena) { this.cadena = cadena }
+      mostrar() { return `Texto actual: ${this.cadena}` }
+    }
+
+    class ListaPalabras extends Texto {
+      constructor(cadena) {
+        super(cadena)
+        this.palabras = this.cadena.split(" ")
+      }
+      mostrarPalabras() { return `Palabras: ${this.palabras.join(", ")}` }
+      agregarPalabra(palabra, indice) {
+        this.palabras.splice(indice, 0, palabra)
+        this.cadena = this.palabras.join(" ")
+      }
+      eliminarPalabra(indice) {
+        const eliminada = this.palabras.splice(indice, 1)
+        this.cadena = this.palabras.join(" ")
+        return eliminada[0]
+      }
+      subLista(inicio, fin) { return this.palabras.slice(inicio, fin) }
+    }
+
+    class ListaLetras extends ListaPalabras {
+      constructor(cadena) { super(cadena) }
+      letrasDePalabra(indice) {
+        if (indice >= 0 && indice < this.palabras.length) {
+          return this.palabras[indice].split("")
+        }
+        return []
+      }
+      reemplazarLetra(indicePalabra, indiceLetra, nuevaLetra) {
+        const letras = this.letrasDePalabra(indicePalabra)
+        if (letras.length > 0 && indiceLetra >= 0 && indiceLetra < letras.length) {
+          letras.splice(indiceLetra, 1, nuevaLetra)
+          this.palabras[indicePalabra] = letras.join("")
+          this.cadena = this.palabras.join(" ")
+        }
+      }
+      subCadenaPalabra(indicePalabra, inicio, fin) {
+        const letras = this.letrasDePalabra(indicePalabra)
+        return letras.slice(inicio, fin).join("")
+      }
+    }
+
+    let objeto = null
+    const salida = document.getElementById('salida')
+
+    function mostrarEstado(extra = "") {
+      if (!objeto) return
+      salida.textContent = [
+        objeto.mostrar(),
+        objeto.mostrarPalabras(),
+        extra
+      ].filter(Boolean).join("\n")
+    }
+
+    document.getElementById('crearBtn').addEventListener('click', () => {
+      const txt = document.getElementById('textoInput').value
+      objeto = new ListaLetras(txt)
+      mostrarEstado("Objeto creado!")
+    })
+
+    document.getElementById('agregarBtn').addEventListener('click', () => {
+      if (!objeto) return
+      const palabra = document.getElementById('palabraNueva').value
+      const idx = parseInt(document.getElementById('indiceAgregar').value)
+      objeto.agregarPalabra(palabra, idx)
+      mostrarEstado(`Agregada '${palabra}' en índice ${idx}`)
+    })
+
+    document.getElementById('eliminarBtn').addEventListener('click', () => {
+      if (!objeto) return
+      const idx = parseInt(document.getElementById('indiceEliminar').value)
+      const elim = objeto.eliminarPalabra(idx)
+      mostrarEstado(`Eliminada: ${elim}`)
+    })
+
+    document.getElementById('subListaBtn').addEventListener('click', () => {
+      if (!objeto) return
+      const i = parseInt(document.getElementById('subInicio').value)
+      const f = parseInt(document.getElementById('subFin').value)
+      const sub = objeto.subLista(i, f)
+      mostrarEstado(`Sublista: ${sub.join(", ")}`)
+    })
+
+    document.getElementById('reemplazarLetraBtn').addEventListener('click', () => {
+      if (!objeto) return
+      const iP = parseInt(document.getElementById('idxPalabra').value)
+      const iL = parseInt(document.getElementById('idxLetra').value)
+      const letra = document.getElementById('nuevaLetra').value
+      objeto.reemplazarLetra(iP, iL, letra)
+      mostrarEstado(`Letra reemplazada en palabra ${iP}, posición ${iL}`)
+    })
+
+    document.getElementById('subCadenaBtn').addEventListener('click', () => {
+      if (!objeto) return
+      const iP = parseInt(document.getElementById('idxPalabraSub').value)
+      const ini = parseInt(document.getElementById('subLInicio').value)
+      const fin = parseInt(document.getElementById('subLFin').value)
+      const subc = objeto.subCadenaPalabra(iP, ini, fin)
+      mostrarEstado(`Subcadena: ${subc}`)
+    })
+  </script>
+</body>
+</html>
